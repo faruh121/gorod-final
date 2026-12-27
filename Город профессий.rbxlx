@@ -63614,8 +63614,8 @@ function C.outskirts()
 	local function blocked(x: number, z: number, w: number, d: number): boolean
 		local x0, x1 = x - w / 2, x + w / 2
 		local z0, z1 = z - d / 2, z + d / 2
-		local core = x1 > -360 and x0 < 760 and z1 > -540 and z0 < 600
-		return core or x1 > 640
+		local core = x1 > -290 and x0 < 700 and z1 > -360 and z0 < 590
+		return core or x > 720
 	end
 	for x = -1680, 588, step do
 		for z = -1596, 1596, step do
@@ -63623,8 +63623,9 @@ function C.outskirts()
 			local w = rng:NextInteger(42, 58)
 			local d = rng:NextInteger(34, 48)
 			if not blocked(x, z, w + 18, d + 18) then
-				local park = rng:NextInteger(1, 8) == 1
-				local floors = if park then 0 else rng:NextInteger(4, if rng:NextInteger(1, 4) == 1 then 15 else 8)
+				local park = rng:NextInteger(1, 7) == 1
+				local far = math.abs(x - 291) + math.abs(z - 272)
+				local floors = if park then 0 elseif far < 1100 then rng:NextInteger(11, 18) else rng:NextInteger(6, 12)
 				table.insert(list, {
 					x = x,
 					z = z,
@@ -63894,7 +63895,7 @@ Config.Lighting = {
 	GeographicLatitude = 42,
 	EnvironmentDiffuseScale = 0.88,
 	EnvironmentSpecularScale = 0.62,
-	Atmosphere = { Density = 0.22, Offset = 0.18, Color = "#F7E7D4", Decay = "#C9B8A4", Glare = 0.14, Haze = 1.05 },
+	Atmosphere = { Density = 0.1, Offset = 0.25, Color = "#F7E7D4", Decay = "#C9B8A4", Glare = 0.1, Haze = 0.35 },
 	Color = { Contrast = 0.1, Saturation = 0.08, TintColor = "#FFF3E6" },
 	Bloom = { Intensity = 0.16, Size = 22, Threshold = 1.15 },
 	SunRays = { Intensity = 0.06, Spread = 0.55 },
@@ -69256,27 +69257,58 @@ local function outskirts(root: Folder)
 	pave(-1760, -1620, -700, -700)
 	pave(-1760, 700, -700, 1620)
 	pave(-1760, -700, -700, 700)
-	pave(-700, -1620, 640, -700)
-	pave(-700, 700, 640, 1620)
+	pave(-700, -1620, 720, -700)
+	pave(-700, 700, 720, 1620)
 	local box = folder("Outskirts", root)
+	local soft = { CanCollide = false, CanQuery = false, CanTouch = false }
 	for _, b in (City :: any).outskirts() do
 		if b.park then
-			part(box, "fountain", Vector3.new(7, 2.4, 7), CFrame.new(b.x, 1.2, b.z), nil, { Shape = Enum.PartType.Cylinder })
+			part(box, "lawn", Vector3.new(b.w + 20, 0.35, b.d + 20), CFrame.new(b.x, 0.2, b.z), "grass", soft)
+			part(box, "fountain", Vector3.new(2.2, 9, 9), CFrame.new(b.x, 1.4, b.z) * CFrame.Angles(0, 0, math.rad(90)), "marble")
+			for i = 1, 5 do
+				local a = math.rad(i * 72)
+				part(box, "trunk", Vector3.new(1.1, 8, 1.1), CFrame.new(b.x + math.cos(a) * 14, 4, b.z + math.sin(a) * 14), "bark", soft)
+				part(box, "crown", Vector3.new(6, 5, 6), CFrame.new(b.x + math.cos(a) * 14, 9, b.z + math.sin(a) * 14), "leaf", soft)
+			end
 		else
 			local cf = CFrame.new(b.x, 0, b.z) * CFrame.Angles(0, math.rad(b.yaw), 0)
-			local hw, hd, h = b.w / 2, b.d / 2, b.h
-			local function wall(sx: number, sy: number, sz: number, lx: number, ly: number, lz: number)
-				part(box, "block", Vector3.new(sx, sy, sz), cf * CFrame.new(lx, ly, lz), nil)
-			end
-			wall(b.w, h, 1.1, 0, h / 2, hd)
-			wall(1.1, h, b.d, -hw, h / 2, 0)
-			wall(1.1, h, b.d, hw, h / 2, 0)
-			local door = 3.1
-			local side = (b.w - door) / 2
-			wall(side, h, 1.1, -(door / 2 + side / 2), h / 2, -hd)
-			wall(side, h, 1.1, door / 2 + side / 2, h / 2, -hd)
-			if h > 4 then
-				wall(door, h - 3.5, 1.1, 0, 3.5 + (h - 3.5) / 2, -hd)
+			local h = b.h
+			part(box, "walk", Vector3.new(b.w + 14, 0.28, b.d + 14), CFrame.new(b.x, 0.16, b.z), "pave", soft)
+			local upper = math.max(h - 4, 6)
+			part(box, "body", Vector3.new(b.w, upper, b.d), cf * CFrame.new(0, 4 + upper / 2, 0), b.mat)
+			part(box, "back", Vector3.new(b.w, 4, 1.2), cf * CFrame.new(0, 2, b.d / 2 - 0.6), b.mat)
+			part(box, "side", Vector3.new(1.2, 4, b.d), cf * CFrame.new(-b.w / 2 + 0.6, 2, 0), b.mat)
+			part(box, "side", Vector3.new(1.2, 4, b.d), cf * CFrame.new(b.w / 2 - 0.6, 2, 0), b.mat)
+			local door = 4
+			local sidew = (b.w - door) / 2
+			part(box, "front", Vector3.new(sidew, 4, 1.2), cf * CFrame.new(-(door + sidew) / 2, 2, -b.d / 2 + 0.6), b.mat)
+			part(box, "front", Vector3.new(sidew, 4, 1.2), cf * CFrame.new((door + sidew) / 2, 2, -b.d / 2 + 0.6), b.mat)
+			part(box, "roof", Vector3.new(b.w + 2, 1.4, b.d + 2), cf * CFrame.new(0, h + 1, 0), "trim", soft)
+			local glassY = math.max(6, h * 0.55)
+			part(box, "windows", Vector3.new(b.w - 4, h * 0.62, 0.5), cf * CFrame.new(0, glassY, -b.d / 2 - 0.2), "glass", soft)
+			part(box, "windows", Vector3.new(0.5, h * 0.62, b.d - 6), cf * CFrame.new(b.w / 2 + 0.2, glassY, 0), "glass", soft)
+			local sign = part(box, "sign", Vector3.new(math.min(b.w - 6, 18), 2.4, 0.45), cf * CFrame.new(0, 6.2, -b.d / 2 - 0.5), "trim", soft)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.PixelsPerStud = 32
+			gui.Parent = sign
+			local label = Instance.new("TextLabel")
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(1, 1)
+			label.Font = Enum.Font.GothamBold
+			label.TextScaled = true
+			label.TextColor3 = Color3.fromHex("#2C241C")
+			label.Text = b.sign
+			label.Parent = gui
+			if b.lobby then
+				part(box, "desk", Vector3.new(6, 1.2, 2), cf * CFrame.new(0, 0.8, 2), "wood", soft)
+				part(box, "sofa", Vector3.new(5, 1.1, 2), cf * CFrame.new(3, 0.7, b.d / 2 - 4), "cloth1", soft)
+				local lamp = part(box, "lamp", Vector3.new(1, 0.3, 1), cf * CFrame.new(0, 3.2, 0), "gold", soft)
+				local light = Instance.new("PointLight")
+				light.Brightness = 0.7
+				light.Range = 18
+				light.Color = Color3.fromHex("#F6E2B8")
+				light.Parent = lamp
 			end
 		end
 	end
@@ -70592,7 +70624,6 @@ function CityView.start()
 				end
 				cell.near = near
 			end
-			CityView.districts(flat)
 		end
 		-- Новые квадраты достраиваются понемногу, ближние первыми
 		local best, pick = math.huge, nil :: Cell?
