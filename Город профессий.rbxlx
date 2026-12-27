@@ -80871,35 +80871,20 @@ function Subtitles.length(text: string): number
 	return math.clamp(1.1 + (utf8.len(text) or #text) * 0.052, 1.7, 5)
 end
 
-local SYL = { "пи", "па", "пу", "би", "бу", "м", "мх" }
-
--- Не язык, а мультяшное бормотание. Длина как у настоящей реплики.
-local function mumble(text: string): string
-	local n = math.clamp(math.floor((utf8.len(text) or #text) / 2), 4, 18)
-	local bits = table.create(n)
-	local seed = #text * 3 + 1
-	for i = 1, n do
-		seed = (seed * 17 + i * 9) % #SYL
-		bits[i] = SYL[seed + 1]
-	end
-	return table.concat(bits, "-")
-end
-
 local function show(who: string, text: string, seconds: number)
 	token += 1
 	local mine = token
-	local line = if cinema then text else mumble(text)
 	nameLabel.Text = Story.Names[who] or who
-	textLabel.Text = line
+	textLabel.Text = text
 	textLabel.MaxVisibleGraphemes = 0
 	box.Visible = true
 	Kit.tween(box, 0.18, { BackgroundTransparency = if cinema and not Kit.isPhone() then 1 else 0.35 })
 	if Subtitles.onSpeak then
-		Subtitles.onSpeak(who, math.min(seconds - 0.3, (utf8.len(line) or 20) * 0.05 + 0.3))
+		Subtitles.onSpeak(who, math.min(seconds - 0.3, (utf8.len(text) or 20) * 0.05 + 0.3))
 	end
 	if not cinema then
 		task.spawn(function()
-			local beats = math.clamp(math.floor((utf8.len(line) or 8) / 3), 3, 8)
+			local beats = math.clamp(math.floor((utf8.len(text) or 8) / 6), 3, 8)
 			for i = 1, beats do
 				if mine ~= token then
 					return
@@ -80909,7 +80894,7 @@ local function show(who: string, text: string, seconds: number)
 			end
 		end)
 	end
-	Kit.tween(textLabel, math.min((utf8.len(line) or 20) * 0.028, seconds * 0.6), { MaxVisibleGraphemes = utf8.len(line) or 200 }, Enum.EasingStyle.Linear)
+	Kit.tween(textLabel, math.min((utf8.len(text) or 20) * 0.024, seconds * 0.6), { MaxVisibleGraphemes = utf8.len(text) or 200 }, Enum.EasingStyle.Linear)
 	local ends = os.clock() + seconds
 	stale = false
 	while os.clock() < ends and mine == token and not stale do
