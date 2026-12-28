@@ -69324,8 +69324,39 @@ local function outskirts(root: Folder)
 	pave(-1760, -700, -700, 700)
 	pave(-700, -1620, 720, -700)
 	pave(-700, 700, 720, 1620)
+	-- Улицы между новыми домами, не задевая старый город
+	for x = -1680, 588, 168 do
+		if x < -300 or x > 720 then
+			part(groundFolder :: Folder, "street", Vector3.new(16, 0.35, 3200), CFrame.new(x, 0.08, 0), "asphalt")
+		end
+	end
+	for z = -1596, 1596, 168 do
+		if z < -380 or z > 600 then
+			part(groundFolder :: Folder, "street", Vector3.new(2400, 0.35, 16), CFrame.new(-400, 0.08, z), "asphalt")
+		end
+	end
 	local box = folder("Outskirts", root)
 	local soft = { CanCollide = false, CanQuery = false, CanTouch = false }
+	local function floatSign(parent: Instance, text: string, at: CFrame)
+		local anchor = part(parent, "float", Vector3.new(1, 1, 1), at, nil, { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromOffset(220, 48)
+		gui.StudsOffset = Vector3.new(0, 2, 0)
+		gui.MaxDistance = 240
+		gui.Parent = anchor
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundColor3 = Color3.new(0, 0, 0)
+		label.BackgroundTransparency = 0.3
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.Text = text
+		label.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = label
+	end
 	for _, b in (City :: any).outskirts() do
 		if b.park then
 			part(box, "lawn", Vector3.new(b.w + 20, 0.35, b.d + 20), CFrame.new(b.x, 0.2, b.z), "grass", soft)
@@ -69338,6 +69369,7 @@ local function outskirts(root: Folder)
 		else
 			local cf = CFrame.new(b.x, 0, b.z) * CFrame.Angles(0, math.rad(b.yaw), 0)
 			local h = b.h
+			part(groundFolder :: Folder, "drive", Vector3.new(12, 0.3, 28), cf * CFrame.new(0, 0.1, -b.d / 2 - 16), "asphalt")
 			part(box, "walk", Vector3.new(b.w + 14, 0.28, b.d + 14), CFrame.new(b.x, 0.16, b.z), "pave", soft)
 			local upper = math.max(h - 4, 6)
 			part(box, "body", Vector3.new(b.w, upper, b.d), cf * CFrame.new(0, 4 + upper / 2, 0), b.mat)
@@ -69348,33 +69380,34 @@ local function outskirts(root: Folder)
 			local sidew = (b.w - door) / 2
 			part(box, "front", Vector3.new(sidew, 4, 1.2), cf * CFrame.new(-(door + sidew) / 2, 2, -b.d / 2 + 0.6), b.mat)
 			part(box, "front", Vector3.new(sidew, 4, 1.2), cf * CFrame.new((door + sidew) / 2, 2, -b.d / 2 + 0.6), b.mat)
+			part(box, "step", Vector3.new(5, 0.4, 2), cf * CFrame.new(0, 0.3, -b.d / 2 - 1), "pave")
 			part(box, "roof", Vector3.new(b.w + 2, 1.4, b.d + 2), cf * CFrame.new(0, h + 1, 0), "trim", soft)
+			part(box, "cornice", Vector3.new(b.w + 1.4, 0.6, b.d + 1.4), cf * CFrame.new(0, h - 0.2, 0), "trim", soft)
 			local glassY = math.max(6, h * 0.55)
 			part(box, "windows", Vector3.new(b.w - 4, h * 0.62, 0.5), cf * CFrame.new(0, glassY, -b.d / 2 - 0.2), "glass", soft)
 			part(box, "windows", Vector3.new(0.5, h * 0.62, b.d - 6), cf * CFrame.new(b.w / 2 + 0.2, glassY, 0), "glass", soft)
-			local sign = part(box, "sign", Vector3.new(math.min(b.w - 6, 18), 2.4, 0.45), cf * CFrame.new(0, 6.2, -b.d / 2 - 0.5), "trim", soft)
-			local gui = Instance.new("SurfaceGui")
-			gui.Face = Enum.NormalId.Front
-			gui.PixelsPerStud = 32
-			gui.Parent = sign
-			local label = Instance.new("TextLabel")
-			label.BackgroundTransparency = 1
-			label.Size = UDim2.fromScale(1, 1)
-			label.Font = Enum.Font.GothamBold
-			label.TextScaled = true
-			label.TextColor3 = Color3.fromHex("#2C241C")
-			label.Text = b.sign
-			label.Parent = gui
-			if b.lobby then
-				part(box, "desk", Vector3.new(6, 1.2, 2), cf * CFrame.new(0, 0.8, 2), "wood", soft)
-				part(box, "sofa", Vector3.new(5, 1.1, 2), cf * CFrame.new(3, 0.7, b.d / 2 - 4), "cloth1", soft)
-				local lamp = part(box, "lamp", Vector3.new(1, 0.3, 1), cf * CFrame.new(0, 3.2, 0), "gold", soft)
-				local light = Instance.new("PointLight")
-				light.Brightness = 0.7
-				light.Range = 18
-				light.Color = Color3.fromHex("#F6E2B8")
-				light.Parent = lamp
-			end
+			floatSign(box, b.sign, cf * CFrame.new(0, h + 4, 0))
+			part(box, "desk", Vector3.new(6, 1.2, 2), cf * CFrame.new(0, 0.8, 2), "wood", soft)
+			part(box, "sofa", Vector3.new(5, 1.1, 2), cf * CFrame.new(3, 0.7, b.d / 2 - 4), "cloth1", soft)
+			local lamp = part(box, "lamp", Vector3.new(1, 0.3, 1), cf * CFrame.new(0, 3.2, 0), "gold", soft)
+			local light = Instance.new("PointLight")
+			light.Brightness = 0.7
+			light.Range = 18
+			light.Color = Color3.fromHex("#F6E2B8")
+			light.Parent = lamp
+			local enter = part(box, "door", Vector3.new(3.2, 3.4, 0.4), cf * CFrame.new(0, 1.8, -b.d / 2), nil, { Transparency = 1, CanCollide = false })
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText = "Зайти"
+			prompt.ObjectText = b.sign
+			prompt.MaxActivationDistance = 10
+			prompt.HoldDuration = 0
+			prompt.Parent = enter
+			prompt.Triggered:Connect(function(who)
+				local character = who.Character
+				if character then
+					character:PivotTo(cf * CFrame.new(0, 3.2, 4))
+				end
+			end)
 		end
 	end
 end
@@ -70319,6 +70352,7 @@ local Models = ReplicatedStorage:WaitForChild("Models")
 local Builder = require(Models.Builder)
 local Catalog = require(Models.Catalog)
 local City = require(ReplicatedStorage:WaitForChild("Shared").CityData)
+local Places = require(ReplicatedStorage:WaitForChild("Shared").Config.Places)
 local Cars = require(script.Parent.Cars)
 local Kit = require(script.Parent.Kit)
 
@@ -70454,41 +70488,47 @@ function CityView.build(parent: Instance)
 		parked:Destroy()
 	end
 	CityView.pigeons(folder)
-	-- Русские вывески на главных зданиях. Читаются с улицы.
-	local signs = {
-		{ "ПОЛИЦИЯ", 13, 16, 22 },
-		{ "БОЛЬНИЦА", -35, 15, -38 },
-		{ "ВОКЗАЛ", -230, 20, 8 },
-		{ "ГОСТИНИЦА", -193, 15, -88 },
-		{ "ОФИС", 122, 15, 22 },
-		{ "ПЕКАРНЯ", -105, 11, -40 },
-		{ "ПИЦЦЕРИЯ", 324, 12, 108 },
-		{ "ВЕЛОСИПЕДЫ", 71, 11, -40 },
-	}
-	for _, s in signs do
-		local board = Instance.new("Part")
-		board.Name = "Sign"
-		board.Anchored = true
-		board.CanCollide = false
-		board.CanQuery = false
-		board.CanTouch = false
-		board.Material = Enum.Material.SmoothPlastic
-		board.Color = Color3.fromHex("#F4EDE3")
-		board.Size = Vector3.new(14, 3.2, 0.4)
-		board.CFrame = CFrame.new(s[2], s[3], s[4])
-		board.Parent = folder
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Front
-		gui.PixelsPerStud = 40
-		gui.Parent = board
+	-- Всплывающие таблички: чёрный полупрозрачный фон, белый текст. Торчат над зданием.
+	local function floatSign(text: string, x: number, y: number, z: number)
+		local anchor = Instance.new("Part")
+		anchor.Name = "FloatSign"
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.new(1, 1, 1)
+		anchor.CFrame = CFrame.new(x, y, z)
+		anchor.Parent = folder
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromOffset(240, 52)
+		gui.StudsOffset = Vector3.new(0, 3, 0)
+		gui.MaxDistance = 220
+		gui.Parent = anchor
 		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
 		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundColor3 = Color3.new(0, 0, 0)
+		label.BackgroundTransparency = 0.32
+		label.TextColor3 = Color3.new(1, 1, 1)
 		label.Font = Enum.Font.GothamBold
 		label.TextScaled = true
-		label.TextColor3 = Color3.fromHex("#2C241C")
-		label.Text = s[1]
+		label.Text = text
 		label.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = label
+	end
+	local named = {
+		"police", "hospital", "office", "hotel", "station", "bakery", "pizzeria", "bikes",
+		"s_hall", "e_dorm", "e_studio", "e_flat1", "e_flat2", "e_pent", "e_cottage",
+		"d_desk", "r_desk", "f_desk", "v_desk", "t_desk",
+	}
+	for _, id in named do
+		local at = Places.Points[id]
+		local name = Places.Names[id]
+		if at and name then
+			floatSign(string.upper(name), at.X, at.Y + 14, at.Z)
+		end
 	end
 	-- Мелочи внутри: компьютеры у стоек
 	local desks = { { 13, 51.2 }, { -35, -48.6 }, { 122, 50.2 }, { 33, 67.4 } }
