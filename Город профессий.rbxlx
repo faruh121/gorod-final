@@ -63857,6 +63857,16 @@ function Homes.stars(points: number): number
 	return stars
 end
 
+-- Готовая обстановка. Ставится один раз, когда квартиру купили. Хозяин может всё переставить.
+Homes.Starter = {
+	dorm = { { n = "bed1", x = 3, z = 3, r = 0 }, { n = "nightstand", x = 5, z = 3, r = 0 }, { n = "lamp_table", x = 5, z = 4.5, r = 0 }, { n = "rug", x = 3.5, z = 5, r = 0 } },
+	studio = { { n = "bed1", x = 4, z = 3, r = 90 }, { n = "desk", x = 8, z = 3, r = 0 }, { n = "chair", x = 8, z = 5, r = 180 }, { n = "lamp_floor", x = 6, z = 6, r = 0 }, { n = "plant_small", x = 2, z = 2, r = 0 }, { n = "rug", x = 5, z = 5, r = 0 } },
+	flat1 = { { n = "bed2", x = 4, z = 4, r = 0 }, { n = "sofa", x = 8, z = 8, r = 180 }, { n = "table", x = 8, z = 6, r = 0 }, { n = "lamp_floor", x = 6, z = 8, r = 0 }, { n = "plant_big", x = 2, z = 8, r = 0 }, { n = "rug", x = 6, z = 6, r = 0 } },
+	flat2 = { { n = "bed2", x = 4, z = 4, r = 0 }, { n = "sofa", x = 9, z = 9, r = 180 }, { n = "table", x = 9, z = 7, r = 0 }, { n = "lamp_floor", x = 7, z = 9, r = 0 }, { n = "plant_big", x = 2, z = 9, r = 0 }, { n = "rug", x = 6, z = 7, r = 0 }, { n = "bouquet", x = 9, z = 7.5, r = 0 } },
+	cottage = { { n = "bed2", x = 5, z = 4, r = 0 }, { n = "sofa", x = 10, z = 10, r = 180 }, { n = "table", x = 10, z = 8, r = 0 }, { n = "chair", x = 8, z = 8, r = 90 }, { n = "lamp_floor", x = 7, z = 10, r = 0 }, { n = "plant_big", x = 2, z = 10, r = 0 }, { n = "rug", x = 7, z = 7, r = 0 } },
+	pent = { { n = "bed2", x = 5, z = 5, r = 0 }, { n = "sofa", x = 12, z = 12, r = 180 }, { n = "table", x = 12, z = 10, r = 0 }, { n = "lamp_floor", x = 9, z = 12, r = 0 }, { n = "plant_big", x = 3, z = 12, r = 0 }, { n = "clock", x = 14, z = 4, r = 0 }, { n = "rug", x = 8, z = 8, r = 0 } },
+} :: { [string]: { { n: string, x: number, z: number, r: number } } }
+
 return Homes
 ]]></ProtectedString>
 					</Properties>
@@ -63907,7 +63917,7 @@ Config.WalkSpeed = 15
 Config.Autosave = 60 -- раз в сколько секунд сохранять
 Config.StudioFresh = true -- в Studio каждый запуск с чистого листа, чтобы видеть вступление. В настоящей игре не действует
 Config.StudioRich = true -- в Studio сразу монеты, уровень и доступ ко всему
-Config.DayMinutes = 24 -- сколько минут длятся игровые сутки
+Config.DayMinutes = 24 -- полные сутки: день 12 минут, ночь 12 минут
 Config.DriftCoins = 20 -- за каждый удачный дрифт во вступлении
 Config.DreamCar = "kometa"
 
@@ -63921,7 +63931,7 @@ Config.LevelXp = { 0, 60, 160, 300, 480, 700, 960, 1260, 1600, 2000, 2450, 2950,
 -- Бодрость. Ничего не запрещает: бодрый просто получает чуть больше опыта.
 Config.Energy = { Max = 100, Task = 6, Fresh = 60, Bonus = 0.1, Bench = 4, Home = 9, Cafe = 40, CafePrice = 15 }
 
-Config.NightFrom, Config.NightTo = 20, 6 -- ночные задания открыты в эти часы, надбавка за ночь уже в их цене
+Config.NightFrom, Config.NightTo = 18, 6 -- день 6:00–18:00 (12 мин), ночь 18:00–6:00 (12 мин)
 Config.DayShift = 3 -- новый день для подарков и целей наступает в полночь по этому поясу (3 это Москва)
 Config.CrewBonus = 0.1 -- за каждого напарника в бригаде
 Config.CrewMax = 4
@@ -66831,7 +66841,14 @@ function HousingService.own(player: Player, id: string)
 	if not profile or not Homes.List[id] or profile.homes[id] then
 		return
 	end
-	profile.homes[id] = { items = {}, wall = 1, floor = 1, mood = 1 }
+	local starter = Homes.Starter[id]
+	local items = {}
+	if starter then
+		for _, piece in starter do
+			table.insert(items, { n = piece.n, x = piece.x, z = piece.z, r = piece.r })
+		end
+	end
+	profile.homes[id] = { items = items, wall = 1, floor = 1, mood = 1 }
 	if profile.home == "" then
 		profile.home = id
 	end
@@ -70544,6 +70561,47 @@ function CityView.build(parent: Instance)
 		flower.CFrame = CFrame.new(p[1], 1.15, p[2])
 		flower.Parent = folder
 	end
+	-- Случайные живые моменты: шарик улетает, кот сидит на лавке
+	task.spawn(function()
+		while folder and folder.Parent do
+			task.wait(28 + math.random() * 20)
+			local cam = Workspace.CurrentCamera
+			if not cam then
+				continue
+			end
+			local origin = cam.CFrame.Position + cam.CFrame.LookVector * 40
+			if math.random() < 0.5 then
+				local balloon = Instance.new("Part")
+				balloon.Shape = Enum.PartType.Ball
+				balloon.Anchored = true
+				balloon.CanCollide = false
+				balloon.CanQuery = false
+				balloon.Size = Vector3.new(1.4, 1.6, 1.4)
+				balloon.Color = Color3.fromHex(if math.random() < 0.5 then "#C97B63" else "#7BA3B5")
+				balloon.Material = Enum.Material.SmoothPlastic
+				balloon.CFrame = CFrame.new(origin.X + math.random(-12, 12), 2, origin.Z + math.random(-12, 12))
+				balloon.Parent = folder
+				for i = 1, 40 do
+					balloon.CFrame = balloon.CFrame + Vector3.new(0.05, 0.35, 0)
+					task.wait(0.08)
+				end
+				balloon:Destroy()
+			else
+				local cat = Instance.new("Part")
+				cat.Anchored = true
+				cat.CanCollide = false
+				cat.CanQuery = false
+				cat.Size = Vector3.new(0.7, 0.45, 1.1)
+				cat.Color = Color3.fromHex("#8A6A45")
+				cat.Material = Enum.Material.Fabric
+				cat.CFrame = CFrame.new(origin.X + math.random(-8, 8), 0.6, origin.Z + math.random(-8, 8))
+				cat.Parent = folder
+				task.delay(18, function()
+					cat:Destroy()
+				end)
+			end
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------
