@@ -63895,10 +63895,10 @@ Config.Lighting = {
 	GeographicLatitude = 42,
 	EnvironmentDiffuseScale = 0.88,
 	EnvironmentSpecularScale = 0.62,
-	Atmosphere = { Density = 0.1, Offset = 0.25, Color = "#F7E7D4", Decay = "#C9B8A4", Glare = 0.1, Haze = 0.35 },
-	Color = { Contrast = 0.1, Saturation = 0.08, TintColor = "#FFF3E6" },
-	Bloom = { Intensity = 0.16, Size = 22, Threshold = 1.15 },
-	SunRays = { Intensity = 0.06, Spread = 0.55 },
+	Atmosphere = { Density = 0.08, Offset = 0.3, Color = "#F7E7D4", Decay = "#C9B8A4", Glare = 0.12, Haze = 0.28 },
+	Color = { Contrast = 0.12, Saturation = 0.1, TintColor = "#FFF3E6" },
+	Bloom = { Intensity = 0.2, Size = 24, Threshold = 1.05 },
+	SunRays = { Intensity = 0.08, Spread = 0.5 },
 }
 
 -- Стартовые числа
@@ -70494,6 +70494,55 @@ function CityView.build(parent: Instance)
 		screen.Material = Enum.Material.Neon
 		screen.CFrame = CFrame.new(d[1], 3.05, d[2]) * CFrame.Angles(math.rad(-8), 0, 0)
 		screen.Parent = folder
+	end
+	-- Уличный мусор и мелочи: город не пустой. Только рядом с камерой не нужно, их мало.
+	local junk = {
+		{ "cup", Color3.fromHex("#C97B63"), Vector3.new(0.28, 0.4, 0.28) },
+		{ "box", Color3.fromHex("#CDAA78"), Vector3.new(0.7, 0.45, 0.55) },
+		{ "paper", Color3.fromHex("#F4EDE3"), Vector3.new(0.5, 0.04, 0.35) },
+		{ "can", Color3.fromHex("#B9BDC0"), Vector3.new(0.22, 0.38, 0.22) },
+	}
+	local rng = Random.new(17)
+	for i = 1, 90 do
+		local x = -220 + rng:NextNumber() * 520
+		local z = -80 + rng:NextNumber() * 360
+		if math.abs(z) > 8 and math.abs(x - 290) > 40 then
+			local kind = junk[rng:NextInteger(1, #junk)]
+			local bit = Instance.new("Part")
+			bit.Name = kind[1]
+			bit.Anchored = true
+			bit.CanCollide = false
+			bit.CanQuery = false
+			bit.CanTouch = false
+			bit.CastShadow = false
+			bit.Material = Enum.Material.SmoothPlastic
+			bit.Color = kind[2]
+			bit.Size = kind[3]
+			bit.CFrame = CFrame.new(x, 0.35, z) * CFrame.Angles(0, math.rad(rng:NextInteger(0, 180)), 0)
+			bit.Parent = folder
+		end
+	end
+	-- Кадки с цветами у тротуаров
+	for _, p in { { -40, 18 }, { 40, 18 }, { 80, -18 }, { 160, 18 }, { -80, -18 }, { 200, -18 } } do
+		local pot = Instance.new("Part")
+		pot.Anchored = true
+		pot.CanCollide = false
+		pot.CanQuery = false
+		pot.Size = Vector3.new(1.2, 0.7, 1.2)
+		pot.Color = Color3.fromHex("#8A6A45")
+		pot.Material = Enum.Material.Concrete
+		pot.CFrame = CFrame.new(p[1], 0.5, p[2])
+		pot.Parent = folder
+		local flower = Instance.new("Part")
+		flower.Shape = Enum.PartType.Ball
+		flower.Anchored = true
+		flower.CanCollide = false
+		flower.CanQuery = false
+		flower.Size = Vector3.new(1.1, 0.8, 1.1)
+		flower.Color = Color3.fromHex("#C97B63")
+		flower.Material = Enum.Material.Grass
+		flower.CFrame = CFrame.new(p[1], 1.15, p[2])
+		flower.Parent = folder
 	end
 end
 
