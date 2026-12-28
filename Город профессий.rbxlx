@@ -65415,6 +65415,7 @@ local NAMES = {
 	"Crew", -- кто в бригаде и кто зовёт
 	"DriftScore",
 	"Bang", -- выстрел: все видят трассер
+	"Admin", -- команды администратора
 	-- клиент -> сервер
 	"Ready", "IntroDone", "PickJob", "FinishGame", "Ride", "TakeTask", "DropTask", "SaveSetting", "Talk",
 	"Buy", -- купить вещь, машину, краску, мебель или дом
@@ -67911,6 +67912,44 @@ function ShopService.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(setup, player)
 	end
+
+	-- Админ-команды только для farayuss
+	local ADMIN = string.lower(Shop.Admin)
+	Guard.on("Admin", 8, { "string", "string" }, function(player: Player, cmd: string, arg: string)
+		if string.lower(player.Name) ~= ADMIN then
+			return
+		end
+		cmd = string.lower(cmd)
+		if cmd == "ban" or cmd == "kick" then
+			local target = Players:FindFirstChild(arg)
+			if target and target:IsA("Player") and target ~= player then
+				if cmd == "ban" then
+					pcall(function()
+						Players:BanAsync({ UserIds = { target.UserId }, Duration = -1, DisplayReason = "Забанен администратором", PrivateReason = "admin" })
+					end)
+				end
+				target:Kick("Выгнан администратором")
+				Remotes.get("Shout"):FireAllClients(target.Name .. " выгнан")
+			end
+		elseif cmd == "coins" then
+			local n = tonumber(arg)
+			if n and n > 0 then
+				local profile = PlayerData.get(player)
+				if profile then
+					profile.coins = n
+					PlayerData.changed(player)
+				end
+			end
+		elseif cmd == "fly" then
+			player:SetAttribute("AdminFly", arg == "on")
+			Remotes.get("Admin"):FireClient(player, "fly", arg)
+		elseif cmd == "spectate" then
+			local target = Players:FindFirstChild(arg)
+			if target and target:IsA("Player") then
+				Remotes.get("Admin"):FireClient(player, "spectate", target.Name)
+			end
+		end
+	end)
 end
 
 ShopService.receipt = receipt -- нужно для проверки на стенде
@@ -72340,6 +72379,83 @@ function Hud.start(phoneOpener: (string?) -> ())
 			task.wait(0.5)
 		end
 	end)
+
+	-- Админ-меню только для farayuss
+	if string.lower(player.Name) == "farayuss" then
+		local flying = false
+		local flyVel: BodyVelocity? = nil
+		local spectating: Player? = nil
+		local adminGui = Kit.screen("Admin", 80)
+		local panel = Kit.panel({ Name = "AdminPanel", Size = UDim2.fromOffset(280, 220), Position = UDim2.new(1, -300, 0.5, -110), AnchorPoint = Vector2.new(0, 0.5), ZIndex = 50, Parent = adminGui }, 16)
+		Kit.text("АДМИН", 18, { Size = UDim2.new(1, 0, 0, 28), Position = UDim2.fromOffset(0, 8), TextColor3 = P.Gold, Weight = Enum.FontWeight.Bold, ZIndex = 51, Parent = panel })
+		local function btn(text: string, y: number, fn: () -> ())
+			Kit.button({ text = text, size = UDim2.fromOffset(240, 36), position = UDim2.fromOffset(20, y), textSize = 16, parent = panel, click = fn })
+		end
+		btn("Летать", 44, function()
+			flying = not flying
+			Remotes.get("Admin"):FireServer("fly", if flying then "on" else "off")
+		end)
+		btn("Следить", 88, function()
+			local others = {}
+			for _, p in Players:GetPlayers() do
+				if p ~= player then
+					table.insert(others, p)
+				end
+			end
+			if #others > 0 then
+				spectating = others[1]
+				Workspace.CurrentCamera.CameraSubject = spectating.Character and spectating.Character:FindFirstChildOfClass("Humanoid")
+			end
+		end)
+		btn("Бан (чат /ban ник)", 132, function()
+			Hud.toast("В чат: /ban ник или /kick ник")
+		end)
+		btn("Монеты 999999", 176, function()
+			Remotes.get("Admin"):FireServer("coins", "999999")
+			Hud.toast("Монеты поставлены")
+		end)
+		-- Чат-команды
+		local TextChatService = game:GetService("TextChatService")
+		TextChatService.SendingMessage:Connect(function(msg)
+			local text = string.lower(msg.Text or "")
+			if text:sub(1, 5) == "/ban " then
+				Remotes.get("Admin"):FireServer("ban", text:sub(6))
+			elseif text:sub(1, 6) == "/kick " then
+				Remotes.get("Admin"):FireServer("kick", text:sub(7))
+			elseif text == "/fly" then
+				flying = not flying
+				Remotes.get("Admin"):FireServer("fly", if flying then "on" else "off")
+			end
+		end)
+		-- Полёт
+		RunService.Heartbeat:Connect(function()
+			if not flying then
+				if flyVel then
+					flyVel:Destroy()
+					flyVel = nil
+				end
+				return
+			end
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if not root or not root:IsA("BasePart") then
+				return
+			end
+			if not flyVel or not flyVel.Parent then
+				flyVel = Instance.new("BodyVelocity")
+				flyVel.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+				flyVel.Parent = root
+			end
+			local cam = Workspace.CurrentCamera
+			local move = Vector3.zero
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += cam.CFrame.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= cam.CFrame.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= cam.CFrame.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += cam.CFrame.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.yAxis end
+			flyVel.Velocity = if move.Magnitude > 0.1 then move.Unit * 60 else Vector3.zero
+		end)
+	end
 
 	-- Очки за занос
 	local drift = Kit.new("Frame", { Name = "DriftScore", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(420, 110), Visible = false, Parent = gui })
@@ -80943,10 +81059,10 @@ function Sound.motor(amount: number, pitch: number)
 		Sound.loop("engine", amount, pitch)
 		return
 	end
-	local item = bed("engineBed", 7, -8, -28, 0.42)
+	local item = bed("engineBed", 4, -12, -18, 0.18)
 	local vol = math.clamp(amount, 0, 1)
-	item.Volume = vol * 0.5 * level("pop")
-	item.PlaybackSpeed = math.clamp(0.38 + pitch * 0.2, 0.32, 1.05)
+	item.Volume = vol * 0.22 * level("pop")
+	item.PlaybackSpeed = math.clamp(0.42 + pitch * 0.16, 0.36, 0.9)
 end
 
 function Sound.tire(force: number, speed: number)
@@ -80956,13 +81072,13 @@ function Sound.tire(force: number, speed: number)
 		return
 	end
 	local fast = math.clamp(speed / 75, 0, 1)
-	local roll = bed("rollBed", 3, -10, -22, 0.12)
-	roll.Volume = (if speed > 3 then 0.08 + fast * 0.16 else 0) * level("pop")
-	roll.PlaybackSpeed = 0.48 + fast * 0.42
-	local slip = math.clamp((force - 0.42) / 0.58, 0, 1)
-	local skid = bed("skidBed", -18, 2, 5, 0.2)
-	skid.Volume = slip * 0.42 * level("pop")
-	skid.PlaybackSpeed = 0.85 + fast * 0.4
+	local roll = bed("rollBed", 1, -14, -16, 0.06)
+	roll.Volume = (if speed > 4 then 0.04 + fast * 0.08 else 0) * level("pop")
+	roll.PlaybackSpeed = 0.5 + fast * 0.3
+	local slip = math.clamp((force - 0.55) / 0.45, 0, 1)
+	local skid = bed("skidBed", -12, 0, 2, 0.1)
+	skid.Volume = slip * 0.18 * level("pop")
+	skid.PlaybackSpeed = 0.9 + fast * 0.25
 end
 
 game:GetService("RunService").Heartbeat:Connect(function()
@@ -81145,7 +81261,21 @@ local function show(who: string, text: string, seconds: number)
 			end
 		end)
 	end
-	Kit.tween(textLabel, math.min((utf8.len(text) or 20) * 0.024, seconds * 0.6), { MaxVisibleGraphemes = utf8.len(text) or 200 }, Enum.EasingStyle.Linear)
+	-- Печать по буквам: каждая буква подсвечивается по очереди
+	local total = utf8.len(text) or #text
+	local step = math.max(0.018, math.min(seconds * 0.45, 2.2) / math.max(total, 1))
+	task.spawn(function()
+		for i = 1, total do
+			if mine ~= token then
+				return
+			end
+			textLabel.MaxVisibleGraphemes = i
+			task.wait(step)
+		end
+		if mine == token then
+			textLabel.MaxVisibleGraphemes = -1
+		end
+	end)
 	local ends = os.clock() + seconds
 	stale = false
 	while os.clock() < ends and mine == token and not stale do
