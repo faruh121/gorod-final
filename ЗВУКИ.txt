@@ -1,15 +1,19 @@
-Свои звуки, не из Roblox.
+Свои звуки. Бормотание оставлено, остальное переделано.
 
-Файлы в папке sounds:
-- engine.wav      мотор
-- tire_roll.wav   шины по дороге
-- tire_skid.wav   визг на заносе
-- mumble.wav      бормотание
-- mumble_1.wav ... mumble_4.wav  короткие слоги
+sounds/
+  engine.wav       мотор
+  tire_skid.wav    дрифт / визг шин
+  tire_roll.wav    шины по дороге
+  gun_pistol.wav   пистолет
+  gun_rifle.wav    автомат
+  gun_rpg.wav      РПГ
+  mumble.wav       бормотание (это оставить)
+  mumble_1..4.wav  короткие слоги
 
-Как включить:
-1. В Studio: Asset Manager -> Import, загрузи эти wav.
-2. Скопируй номера (asset id).
-3. Открой ReplicatedStorage/Shared/Config/Init и впиши номера в Config.Sounds:
-   engine, roll, skid, mumble, mumble1, mumble2, mumble3, mumble4.
-4. Пока номер 0, этот звук молчит. Старых звуков Roblox для шин и разговора больше нет.
+Studio: Asset Manager -> Import.
+Номера вписать в ReplicatedStorage/Shared/Config/Init, Config.Sounds:
+  engine, roll, skid, gun, rifle, rpg, mumble, mumble1..mumble4
+Пока 0 — звук молчит. Старых звуков Roblox для этого больше нет.
+
+В городе на зданиях вывески: ПОЛИЦИЯ, БОЛЬНИЦА, ВОКЗАЛ, ГОСТИНИЦА, ОФИС, ПЕКАРНЯ, ПИЦЦЕРИЯ, ВЕЛОСИПЕДЫ.
+У стоек полиции, больницы и офиса стоят компьютеры.
