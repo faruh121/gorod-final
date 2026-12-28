@@ -63945,11 +63945,17 @@ end
 Config.Skins = { "#F0CDB4", "#E8BE9F", "#D39C7A", "#B27A56", "#8F5F41", "#7E5239" }
 Config.Hairs = { "#2F221C", "#4A2A1E", "#8A5A34", "#C99B5F", "#3A3A3A", "#C97B63", "#D8D2C8", "#7BA3B5" }
 
--- Звуки. 0 = звука ещё нет, игра промолчит. Загрузи файлы из папки «Звуки»
--- (Asset Manager -> Import) и впиши сюда номера.
+-- Звуки. 0 = ещё не загружен. Файлы лежат в папке sounds репозитория.
+-- Загрузи в Roblox (Asset Manager -> Import) и впиши номера сюда.
 Config.Sounds = {
-	engine = 0,
-	skid = 0,
+	engine = 0, -- engine.wav
+	roll = 0, -- tire_roll.wav
+	skid = 0, -- tire_skid.wav
+	mumble = 0, -- mumble.wav
+	mumble1 = 0, -- mumble_1.wav
+	mumble2 = 0,
+	mumble3 = 0,
+	mumble4 = 0,
 	whoosh = 0,
 	birds = 0,
 	music = 0,
@@ -80903,12 +80909,11 @@ local BUILTIN = {
 	hammer = { "rbxasset://sounds/clickfast.wav", 0.6, 0.5 },
 	purr = { "rbxasset://sounds/electronicpingshort.wav", 0.7, 0.2 },
 	boom = { "rbxasset://sounds/action_jump_land.mp3", 0.48, 0.75 },
-	mumble = { "rbxasset://sounds/uuhhh.mp3", 1.55, 0.22 },
 	gun = { "rbxasset://sounds/action_jump_land.mp3", 0.78, 0.62 },
 } :: { [string]: { any } }
 
-local VOLUME = { engine = 0.22, skid = 0.24, drive = 0.9, whoosh = 0.35, birds = 0.35, music = 0.5, pour = 0.5, coin = 0.5, chime = 0.5, rank = 0.5, pop = 0.45, ring = 0.5, horn = 0.5, siren = 0.3, sea = 0.4, rain = 0.45, hammer = 0.5, purr = 0.6, boom = 0.6 } :: { [string]: number }
-local LOOPS = { engine = true, drive = true, skid = true, birds = true, music = true, pour = true, sea = true, rain = true, siren = true } :: { [string]: boolean }
+local VOLUME = { engine = 0.35, roll = 0.28, skid = 0.32, drive = 0.9, whoosh = 0.35, birds = 0.35, music = 0.5, pour = 0.5, coin = 0.5, chime = 0.5, rank = 0.5, pop = 0.45, ring = 0.5, horn = 0.5, siren = 0.3, sea = 0.4, rain = 0.45, hammer = 0.5, purr = 0.6, boom = 0.6, mumble = 0.45, mumble1 = 0.45, mumble2 = 0.45, mumble3 = 0.45, mumble4 = 0.45 } :: { [string]: number }
+local LOOPS = { engine = true, roll = true, drive = true, skid = true, birds = true, music = true, pour = true, sea = true, rain = true, siren = true } :: { [string]: boolean }
 
 local loops: { [string]: Sound } = {}
 local asked: { [string]: number } = {} -- какую громкость просили, до настроек игрока
@@ -81055,30 +81060,35 @@ end
 
 function Sound.motor(amount: number, pitch: number)
 	heard.motor = os.clock()
-	if ((Config.Sounds :: any).engine or 0) ~= 0 then
-		Sound.loop("engine", amount, pitch)
+	local id = (Config.Sounds :: any).engine or 0
+	if id == 0 then
 		return
 	end
-	local item = bed("engineBed", 4, -12, -18, 0.18)
-	local vol = math.clamp(amount, 0, 1)
-	item.Volume = vol * 0.22 * level("pop")
-	item.PlaybackSpeed = math.clamp(0.42 + pitch * 0.16, 0.36, 0.9)
+	Sound.loop("engine", amount, 0.85 + pitch * 0.25)
 end
 
 function Sound.tire(force: number, speed: number)
 	heard.tire = os.clock()
+	local fast = math.clamp(speed / 75, 0, 1)
+	if ((Config.Sounds :: any).roll or 0) ~= 0 and speed > 3 then
+		Sound.loop("roll", 0.35 + fast * 0.5, 0.7 + fast * 0.5)
+	end
+	local slip = math.clamp((force - 0.5) / 0.5, 0, 1)
 	if ((Config.Sounds :: any).skid or 0) ~= 0 then
-		Sound.loop("skid", math.clamp(force, 0, 1), 0.85 + math.clamp(speed / 90, 0, 0.45))
+		Sound.loop("skid", slip, 0.9 + fast * 0.3)
+	end
+end
+
+function Sound.mumble(pitch: number?)
+	local keys = { "mumble1", "mumble2", "mumble3", "mumble4", "mumble" }
+	local pick = keys[math.random(1, #keys)]
+	if ((Config.Sounds :: any)[pick] or 0) == 0 then
+		pick = "mumble"
+	end
+	if ((Config.Sounds :: any)[pick] or 0) == 0 then
 		return
 	end
-	local fast = math.clamp(speed / 75, 0, 1)
-	local roll = bed("rollBed", 1, -14, -16, 0.06)
-	roll.Volume = (if speed > 4 then 0.04 + fast * 0.08 else 0) * level("pop")
-	roll.PlaybackSpeed = 0.5 + fast * 0.3
-	local slip = math.clamp((force - 0.55) / 0.45, 0, 1)
-	local skid = bed("skidBed", -12, 0, 2, 0.1)
-	skid.Volume = slip * 0.18 * level("pop")
-	skid.PlaybackSpeed = 0.9 + fast * 0.25
+	Sound.play(pick, pitch or (0.9 + math.random() * 0.25))
 end
 
 game:GetService("RunService").Heartbeat:Connect(function()
@@ -81256,7 +81266,7 @@ local function show(who: string, text: string, seconds: number)
 				if mine ~= token then
 					return
 				end
-				Sound.play("mumble", 1.15 + (i % 3) * 0.16)
+				Sound.mumble(1.0 + (i % 3) * 0.08)
 				task.wait(0.16 + (i % 2) * 0.04)
 			end
 		end)

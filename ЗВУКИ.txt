@@ -1,0 +1,15 @@
+Свои звуки, не из Roblox.
+
+Файлы в папке sounds:
+- engine.wav      мотор
+- tire_roll.wav   шины по дороге
+- tire_skid.wav   визг на заносе
+- mumble.wav      бормотание
+- mumble_1.wav ... mumble_4.wav  короткие слоги
+
+Как включить:
+1. В Studio: Asset Manager -> Import, загрузи эти wav.
+2. Скопируй номера (asset id).
+3. Открой ReplicatedStorage/Shared/Config/Init и впиши номера в Config.Sounds:
+   engine, roll, skid, mumble, mumble1, mumble2, mumble3, mumble4.
+4. Пока номер 0, этот звук молчит. Старых звуков Roblox для шин и разговора больше нет.
