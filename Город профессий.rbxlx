@@ -63906,7 +63906,7 @@ Config.Start = { Coins = 0 }
 Config.WalkSpeed = 15
 Config.Autosave = 60 -- раз в сколько секунд сохранять
 Config.StudioFresh = true -- в Studio каждый запуск с чистого листа, чтобы видеть вступление. В настоящей игре не действует
-Config.StudioRich = false -- поставь true, и в Studio сразу будут монеты и высокий уровень: удобно проверять гараж и дома
+Config.StudioRich = true -- в Studio сразу монеты, уровень и доступ ко всему
 Config.DayMinutes = 24 -- сколько минут длятся игровые сутки
 Config.DriftCoins = 20 -- за каждый удачный дрифт во вступлении
 Config.DreamCar = "kometa"
@@ -63948,14 +63948,14 @@ Config.Hairs = { "#2F221C", "#4A2A1E", "#8A5A34", "#C99B5F", "#3A3A3A", "#C97B63
 -- Звуки. 0 = ещё не загружен. Файлы лежат в папке sounds репозитория.
 -- Загрузи в Roblox (Asset Manager -> Import) и впиши номера сюда.
 Config.Sounds = {
-	engine = 0, -- engine.wav
-	roll = 0, -- tire_roll.wav
-	skid = 0, -- tire_skid.wav
-	gun = 0, -- gun_pistol.wav
-	rifle = 0, -- gun_rifle.wav
-	rpg = 0, -- gun_rpg.wav
-	mumble = 0, -- mumble.wav
-	mumble1 = 0, -- mumble_1.wav
+	engine = 6667206583, -- Engine Sound Loop 5
+	roll = 4609982162, -- низкий мотор/дорога
+	skid = 8763693960, -- визг шин
+	gun = 1905367471, -- выстрел
+	rifle = 9116351806, -- очередь
+	rpg = 9120705982, -- взрыв
+	mumble = 0,
+	mumble1 = 0,
 	mumble2 = 0,
 	mumble3 = 0,
 	mumble4 = 0,
@@ -80992,19 +80992,18 @@ local function create(name: string): Sound?
 	end
 	local item = Instance.new("Sound")
 	item.Name = name
-	item.SoundId = if id ~= 0 then "rbxassetid://" .. id else own[1]
+	item.SoundId = if id ~= 0 then "rbxassetid://" .. tostring(id) else own[1]
 	item.PlaybackSpeed = if id ~= 0 then 1 else own[2]
 	item.Volume = (if id ~= 0 then VOLUME[name] or 0.5 else own[3]) * level(name)
 	item.Looped = LOOPS[name] == true
-	if name == "gun" or name == "boom" then
-		local eq = Instance.new("EqualizerSoundEffect")
-		eq.LowGain, eq.MidGain, eq.HighGain = if name == "boom" then 4 else -8, 5, if name == "boom" then -4 else 2
-		eq.Parent = item
-		local dist = Instance.new("DistortionSoundEffect")
-		dist.Level = if name == "boom" then 0.45 else 0.62
-		dist.Parent = item
-	end
 	item.Parent = SoundService
+	if id ~= 0 then
+		task.delay(2, function()
+			if item.Parent and not item.IsLoaded then
+				warn("[Город] Звук " .. name .. " не загрузился. В Toolbox нажми Get Audio у этого номера, либо загрузи свой wav.")
+			end
+		end)
+	end
 	return item
 end
 
